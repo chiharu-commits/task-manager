@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>タスク管理</title>
+<style>
+  body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; background: #f9f9f9; }
+  h1 { color: #333; }
+  #add-form { display: flex; gap: 8px; margin-bottom: 24px; }
+  #new-task { flex: 1; padding: 8px 12px; font-size: 16px; border: 1px solid #ccc; border-radius: 6px; }
+  button { padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; }
+  #add-btn { background: #4CAF50; color: white; }
+  .task-item { display: flex; align-items: center; gap: 8px; background: white; padding: 12px; margin-bottom: 8px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .task-title { flex: 1; font-size: 15px; }
+  .task-title.done { text-decoration: line-through; color: #999; }
+  .toggle-btn { background: #2196F3; color: white; }
+  .delete-btn { background: #f44336; color: white; }
+</style>
+</head>
+<body>
+<h1>タスク管理</h1>
+<div id="add-form">
+  <input id="new-task" type="text" placeholder="新しいタスクを入力..." />
+  <button id="add-btn" onclick="addTask()">追加</button>
+</div>
+<div id="task-list"></div>
+<script>
+async function loadTasks() {
+  const res = await fetch('/tasks');
+  const tasks = await res.json();
+  const list = document.getElementById('task-list');
+  list.innerHTML = tasks.map(t => `
+    <div class="task-item">
+      <span class="task-title ${t.done ? 'done' : ''}">${escHtml(t.title)}</span>
+      <button class="toggle-btn" onclick="toggleTask('${t.id}')">${t.done ? '戻す' : '完了'}</button>
+      <button class="delete-btn" onclick="deleteTask('${t.id}')">削除</button>
+    </div>
+  `).join('');
+}
+
+async function addTask() {
+  const input = document.getElementById('new-task');
+  const title = input.value.trim();
+  if (!title) return;
+  await fetch('/tasks', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({title}) });
+  input.value = '';
+  loadTasks();
+}
+
+async function toggleTask(id) {
+  await fetch(`/tasks/${id}`, { method: 'PATCH' });
+  loadTasks();
+}
+
+async function deleteTask(id) {
+  await fetch(`/tasks/${id}`, { method: 'DELETE' });
+  loadTasks();
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+document.getElementById('new-task').addEventListener('keydown', e => { if (e.key === 'Enter') addTask(); });
+loadTasks();
+</script>
+</body>
+</html>
